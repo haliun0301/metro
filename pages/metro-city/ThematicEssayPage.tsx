@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import ThemeSidebar from '../../components/metro-city/ThemeSidebar';
@@ -5,7 +7,15 @@ import PageShell from '../../components/ui/PageShell';
 import { useAppLanguage } from '../../hooks/useAppLanguage';
 import { getThemeRoute, THEMATIC_TOPICS } from '../../data/metro-city/thematicTopics';
 import { ThematicCategoryContent } from './ThematicCategoryPage';
-import { ThematicWordCloudContent } from './ThematicWordCloudPage';
+import {
+  getLifeImpactHeaderWordLayoutId,
+  LIFE_IMPACT_HEADER_WORDS,
+  LIFE_IMPACT_PILL_BASE_CLASS,
+  LIFE_IMPACT_PILL_SIZE_CLASSES,
+  ThematicWordCloudContent,
+} from './ThematicWordCloudPage';
+import SocialGroupsBubbles from '../../components/metro-city/SocialGroupsBubbles';
+import TransportComparisonEssay from './TransportComparisonEssay';
 
 const essays = [
   {
@@ -82,6 +92,19 @@ const narrativeTopicIndices = THEMATIC_TOPICS
   .map((topic, index) => topic.format === 'essay' && topic.contentType === 'narrative' ? index : -1)
   .filter((index) => index >= 0);
 
+const essayStructureCopy = {
+  discussion: { en: 'Discussion', zh: '讨论' },
+  references: { en: 'References', zh: '参考文献' },
+  discussionLead: {
+    en: 'This theme is read through the evidence and framing introduced above.',
+    zh: '本主题通过上述互动内容所呈现的证据与观察框架展开阅读。',
+  },
+  referencesLead: {
+    en: 'This page draws on the project’s interview material, thematic research notes, and source context presented in the interaction above.',
+    zh: '本页面使用项目访谈材料、主题研究笔记，以及上述互动内容中呈现的来源背景。',
+  },
+} as const;
+
 export default function ThematicEssayPage() {
   const { language } = useAppLanguage('en');
   const navigate = useNavigate();
@@ -93,7 +116,32 @@ export default function ThematicEssayPage() {
     ? requestedIndex
     : -1;
   const selectedTopic = topicIndex >= 0 ? THEMATIC_TOPICS[topicIndex] : undefined;
+  const isLifeImpactWordCloud = selectedTopic?.contentType === 'word-cloud-life';
+  const cloudTransitionRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLSectionElement>(null);
+  const [cloudTransitioned, setCloudTransitioned] = useState(false);
+  const reduceMotion = useReducedMotion();
   const handleSelectTheme = (index: number) => navigate(getThemeRoute(index));
+
+  const checkCloudTransition = () => {
+    if (!isLifeImpactWordCloud) return;
+
+    const scrollContainer = scrollContainerRef.current;
+    const cloudTarget = cloudTransitionRef.current;
+    if (!scrollContainer || !cloudTarget) return;
+
+    const targetTop = cloudTarget.getBoundingClientRect().top
+      - scrollContainer.getBoundingClientRect().top
+      + scrollContainer.scrollTop;
+    setCloudTransitioned(
+        scrollContainer.scrollTop + scrollContainer.clientHeight * 0.94 >= targetTop,
+    );
+  };
+
+  useEffect(() => {
+    setCloudTransitioned(false);
+    checkCloudTransition();
+  }, [topicIndex]);
 
   if (topicIndex < 0 || !selectedTopic || selectedTopic.format !== 'essay') {
     return (
@@ -127,23 +175,87 @@ export default function ThematicEssayPage() {
   const essayPosition = essayTopicIndices.indexOf(topicIndex);
   const previousTopicIndex = essayTopicIndices[essayPosition - 1];
   const nextTopicIndex = essayTopicIndices[essayPosition + 1];
+  const isTransportComparison = topic.contentType === 'comparison-transport';
+  const isSocialGroups = topic.contentType === 'comparison-groups';
+  const isFullWidthEssay = isTransportComparison || isLifeImpactWordCloud || isSocialGroups;
+  const shouldMoveCloudWords = isLifeImpactWordCloud && cloudTransitioned;
 
   return (
     <PageShell theme={{ chapterColor: 'var(--color-city)' }} className="relative h-dvh w-full overflow-hidden">
       <div className="relative flex h-full w-full flex-col overflow-hidden lg:flex-row">
         <ThemeSidebar language={language} selectedIndex={topicIndex} onSelect={handleSelectTheme} layout="reserved" />
-        <section className="min-h-0 min-w-0 flex-1 overflow-y-auto lg:order-none">
-          <main className="mx-auto min-h-full w-full max-w-[1440px] px-5 pb-16 pt-24 sm:px-8 lg:px-14 lg:pt-32">
-            <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-20">
-              <article className="min-w-0">
-                <header className="border-b border-[var(--color-hairline)] pb-9 sm:pb-12">
-                  <h1 className="type-page-heading max-w-5xl text-[var(--color-ink)]">
-                    {topic[language]}
-                  </h1>
-                  <p className="mt-5 max-w-3xl text-base leading-7 text-[var(--color-text-muted)] sm:text-lg sm:leading-8">
-                    {topic.introduction[language]}
-                  </p>
-                </header>
+        <section
+          ref={scrollContainerRef}
+          onScroll={checkCloudTransition}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto lg:order-none"
+        >
+          <main className={`mx-auto min-h-full w-full max-w-[1440px] px-5 pb-16 sm:px-8 lg:px-14 ${isTransportComparison || isLifeImpactWordCloud ? 'pt-14 lg:pt-12' : 'pt-24 lg:pt-32'}`}>
+            <div className={`grid gap-12 ${isFullWidthEssay ? 'lg:grid-cols-1 lg:gap-0' : 'lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-20'}`}>
+              <LayoutGroup id="essay-9-keyword-cloud">
+                <article className="min-w-0">
+                {!isTransportComparison && (
+                  <header className={`${isSocialGroups ? 'relative min-h-[calc(100dvh-3rem)]' : 'pb-9 sm:pb-12'} ${isLifeImpactWordCloud ? 'grid min-h-[calc(100dvh-3.5rem)] content-center gap-8 lg:min-h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14' : ''}`}>
+                    {isSocialGroups ? (
+                      <SocialGroupsBubbles language={language}>
+                        <div>
+                          <h1 className="type-page-heading">{topic[language]}</h1>
+                          <p className="mt-5 text-sm leading-6 text-[var(--color-text-muted)]">
+                            {topic.introduction[language]}
+                          </p>
+                        </div>
+                      </SocialGroupsBubbles>
+                    ) : (
+                      <div>
+                        <h1 className="type-page-heading max-w-5xl">
+                          {topic[language]}
+                        </h1>
+                        <p className="mt-5 max-w-3xl text-base leading-7 text-[var(--color-text-muted)] sm:text-lg sm:leading-8">
+                          {topic.introduction[language]}
+                        </p>
+                      </div>
+                    )}
+                                        {isLifeImpactWordCloud && (
+                      <div aria-hidden="true" className="relative mx-auto flex min-h-[26rem] w-full max-w-[42rem] flex-wrap content-center items-center justify-center gap-x-2 gap-y-3 px-2 py-6 sm:gap-x-3 lg:min-h-[25rem]">
+                        {!shouldMoveCloudWords && LIFE_IMPACT_HEADER_WORDS.map(({ word, size, background, color }, index) => (
+                          <motion.span
+                            key={word}
+                            layoutId={getLifeImpactHeaderWordLayoutId(word)}
+                            transition={{
+                              duration: reduceMotion ? 0 : 0.95,
+                              delay: reduceMotion ? 0 : index * 0.015,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className={`shrink-0 ${LIFE_IMPACT_PILL_BASE_CLASS} ${LIFE_IMPACT_PILL_SIZE_CLASSES[size]}`}
+                            style={{ backgroundColor: background, borderColor: color, color }}
+                          >
+                            {word}
+                          </motion.span>
+                        ))}
+                      </div>
+                    )}
+                  </header>
+                )}
+
+                {!isTransportComparison && isSocialGroups && (
+                  <section
+                    id="essay-literature-review"
+                    aria-labelledby="essay-literature-heading"
+                    className="max-w-6xl py-10 sm:py-14"
+                  >
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-city)]">
+                      {language === 'zh' ? '文献综述' : 'Literature review'}
+                    </p>
+                    <h2 id="essay-literature-heading" className="type-section-heading mt-3">
+                      {isSocialGroups
+                        ? (language === 'zh' ? '不同人群如何与地铁互动' : 'How different groups interact with the metro')
+                        : (language === 'zh' ? '地铁如何进入个人生活' : 'How the metro enters individual lives')}
+                    </h2>
+                    <div className="mt-5 grid gap-x-12 gap-y-5 text-base leading-8 text-[var(--color-text-muted)] md:grid-cols-2">
+                      <p>{topic.introduction[language]}</p>
+                      <p>{essayStructureCopy.discussionLead[language]}</p>
+                    </div>
+                  </section>
+                )}
 
                 {copy ? (
                   <div className="grid gap-10 pt-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-14 sm:pt-14">
@@ -171,7 +283,7 @@ export default function ThematicEssayPage() {
                           })}
                         </ol>
                       </nav>
-                      <div className="mt-8 border-t border-[var(--color-hairline)] pt-5">
+                      <div className={`mt-8 pt-5 ${isLifeImpactWordCloud ? '' : 'border-t border-[var(--color-hairline)]'}`}>
                         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--color-text-faint)]">
                           {language === 'zh' ? '研究主题' : 'Research theme'}
                         </p>
@@ -184,7 +296,9 @@ export default function ThematicEssayPage() {
                         <section
                           key={title}
                           id={`chapter-${index + 1}`}
-                          className="scroll-mt-10 border-t border-[var(--color-hairline)] py-8 first:border-0 first:pt-0 sm:py-10"
+                          className={isLifeImpactWordCloud
+                            ? 'scroll-mt-10 py-8 first:pt-0 sm:py-10'
+                            : 'scroll-mt-10 border-t border-[var(--color-hairline)] py-8 first:border-0 first:pt-0 sm:py-10'}
                         >
                           <p className="text-xs font-semibold tabular-nums tracking-[0.12em] text-[var(--color-city)]">
                             {String(index + 1).padStart(2, '0')}
@@ -197,13 +311,48 @@ export default function ThematicEssayPage() {
                       ))}
                     </div>
                   </div>
+                ) : topic.contentType === 'comparison-transport' ? (
+                  <TransportComparisonEssay
+                    language={language}
+                    title={topic[language]}
+                    introduction={topic.introduction[language]}
+                  />
                 ) : topic.contentType.startsWith('comparison-') ? (
                   <ThematicCategoryContent topicIndex={topicIndex} language={language} />
                 ) : (
-                  <ThematicWordCloudContent topicIndex={topicIndex} language={language} />
+                  <>
+                  <div
+                    ref={cloudTransitionRef}
+                    id={isLifeImpactWordCloud ? 'life-impact-cloud-transition' : undefined}
+                  >
+                    <ThematicWordCloudContent
+                      topicIndex={topicIndex}
+                      language={language}
+                      hasReachedWordCloud={!isLifeImpactWordCloud || shouldMoveCloudWords}
+                    />
+                  </div>
+                  </>
                 )}
 
-            <footer className="mt-6 flex flex-wrap items-center justify-between gap-5 border-t border-[var(--color-hairline)] pt-7">
+                {!isTransportComparison && (
+                  <>
+                    <section id="essay-discussion" aria-labelledby="essay-discussion-heading" className="scroll-mt-12 py-10 sm:py-14">
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-city)]">{essayStructureCopy.discussion[language]}</p>
+                      <h2 id="essay-discussion-heading" className="type-section-heading mt-3">{topic[language]}</h2>
+                      <p className="mt-5 max-w-3xl text-base leading-8 text-[var(--color-text-muted)] sm:text-lg sm:leading-9">
+                        {topic.introduction[language] || essayStructureCopy.discussionLead[language]}
+                      </p>
+                    </section>
+                    <section id="essay-references" aria-labelledby="essay-references-heading" className="scroll-mt-12 py-10 sm:py-14">
+                      <h2 id="essay-references-heading" className="type-section-heading">{essayStructureCopy.references[language]}</h2>
+                      <p className="mt-5 max-w-3xl text-sm leading-7 text-[var(--color-text-muted)]">
+                        {essayStructureCopy.referencesLead[language]}
+                      </p>
+                    </section>
+                  </>
+                )}
+
+            <footer className="mt-6 flex flex-wrap items-center justify-between gap-5 pt-7">
               <Link
                 to="/thematicmap"
                 className="text-sm font-semibold text-[var(--color-city)] underline decoration-[var(--color-city)]/35 underline-offset-4 transition hover:decoration-[var(--color-city)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-city)]"
@@ -215,7 +364,7 @@ export default function ThematicEssayPage() {
                   <Link
                     to={`/thematic-essay?theme=${previousTopicIndex + 1}`}
                     aria-label={language === 'zh' ? '上一篇文章' : 'Previous essay'}
-                    className="grid h-11 w-11 place-items-center rounded-full border border-[var(--color-hairline)] text-lg transition hover:border-[var(--color-city)] hover:text-[var(--color-city)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]"
+                    className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${isLifeImpactWordCloud ? 'hover:text-[var(--color-city)]' : 'border border-[var(--color-hairline)] hover:border-[var(--color-city)] hover:text-[var(--color-city)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]`}
                   >
                     ←
                   </Link>
@@ -224,25 +373,28 @@ export default function ThematicEssayPage() {
                   <Link
                     to={`/thematic-essay?theme=${nextTopicIndex + 1}`}
                     aria-label={language === 'zh' ? '下一篇文章' : 'Next essay'}
-                    className="grid h-11 w-11 place-items-center rounded-full border border-[var(--color-hairline)] text-lg transition hover:border-[var(--color-city)] hover:text-[var(--color-city)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]"
+                    className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${isLifeImpactWordCloud ? 'hover:text-[var(--color-city)]' : 'border border-[var(--color-hairline)] hover:border-[var(--color-city)] hover:text-[var(--color-city)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]`}
                   >
                     →
                   </Link>
                 )}
               </div>
             </footer>
-              </article>
-              <aside aria-hidden="true" className="hidden lg:block">
-                <div className="sticky top-32 border-l border-[var(--color-city)]/35 pl-5">
-                  <span className="block h-12 w-px -translate-x-[1.5px] bg-[var(--color-city)]" />
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-city)]">
-                    {language === 'zh' ? '深圳 · 城市观察' : 'Shenzhen · Urban observations'}
-                  </p>
-                  <p className="mt-3 text-sm leading-6 text-[var(--color-text-muted)]">
-                    {language === 'zh' ? '从日常出行重新理解城市变化。' : 'Reading urban change through everyday journeys.'}
-                  </p>
-                </div>
-              </aside>
+                </article>
+              </LayoutGroup>
+              {!isFullWidthEssay && (
+                <aside aria-hidden="true" className="hidden lg:block">
+                  <div className="sticky top-32 border-l border-[var(--color-city)]/35 pl-5">
+                    <span className="block h-12 w-px -translate-x-[1.5px] bg-[var(--color-city)]" />
+                    <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-city)]">
+                      {language === 'zh' ? '深圳 · 城市观察' : 'Shenzhen · Urban observations'}
+                    </p>
+                    <p className="mt-3 text-sm leading-6 text-[var(--color-text-muted)]">
+                      {language === 'zh' ? '从日常出行重新理解城市变化。' : 'Reading urban change through everyday journeys.'}
+                    </p>
+                  </div>
+                </aside>
+              )}
             </div>
           </main>
         </section>

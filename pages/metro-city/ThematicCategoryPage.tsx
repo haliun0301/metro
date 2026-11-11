@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import SocialNetworkExplorer from '../../components/metro-city/SocialNetworkExplorer';
 import type { Person } from '../../components/metro-people/PeopleCircles';
 import { PeopleData } from '../../data/metro-people/people';
 import {
@@ -300,7 +301,7 @@ export function ThematicCategoryContent({
             )}
 
             {categoryTopic.kind === 'groups' && (
-              <section aria-labelledby="profile-composition-heading" className="max-w-5xl pt-8 sm:pt-10">
+              <section aria-labelledby="profile-composition-heading" className="pt-8 sm:pt-10">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <h2 id="profile-composition-heading" className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
@@ -312,16 +313,8 @@ export function ThematicCategoryContent({
                     {sourceInterviewSize} {copy.peopleCount[language]}
                   </span>
                 </div>
-                <div className="mt-5 grid gap-4 lg:grid-cols-3">
-                  {profileDistributions.map((distribution) => (
-                    <ComparisonBars
-                      key={distribution.key}
-                      title={distribution.title}
-                      items={distribution.items}
-                      scale={sourceInterviewSize}
-                      axisLabel={`${sourceInterviewSize} ${copy.peopleCount[language]}`}
-                    />
-                  ))}
+                <div className="mt-5">
+                  <SocialNetworkExplorer language={language} />
                 </div>
               </section>
             )}
