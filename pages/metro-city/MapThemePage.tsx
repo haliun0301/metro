@@ -43,7 +43,8 @@ const NODE_LEGEND = [
   { label: '4+', radius: 15 },
 ];
 
-const NODE_MAP_MARKER_COLOR = 'var(--color-people)';
+const NODE_MAP_MARKER_COLOR = '#0787B4';
+const NODE_MAP_MARKER_FILL = 'rgba(7, 135, 180, 0.38)';
 
 function normalizeLine(line: string) {
   return line.replace(/\s*Branch$/i, '');
@@ -112,10 +113,10 @@ function NodesLayer({ language }: { language: AppLanguage }) {
             key={node.key}
             center={[node.lat, node.lng]}
             radius={Math.min(7 + (node.lines.length - 2) * 4, 15)}
-            pathOptions={{ className: 'metro-city-circle-marker', stroke: false, fillColor: NODE_MAP_MARKER_COLOR, fillOpacity: 0.82 }}
+            pathOptions={{ className: 'metro-city-circle-marker', color: NODE_MAP_MARKER_COLOR, weight: 1.5, stroke: true, fillColor: NODE_MAP_MARKER_FILL, fillOpacity: 0.24 }}
             eventHandlers={{
-              mouseover: (event) => event.target.setStyle({ fillOpacity: 1 }),
-              mouseout: (event) => event.target.setStyle({ fillOpacity: 0.82 }),
+              mouseover: (event) => event.target.setStyle({ fillOpacity: 0.5 }),
+              mouseout: (event) => event.target.setStyle({ fillOpacity: 0.38 }),
             }}
           >
             <Tooltip sticky direction="top" opacity={1} className="metro-city-tooltip">

@@ -259,7 +259,7 @@ export default function OccupationCloud({
                     justifyContent: "center",
                     alignItems: "center",
                     padding: 16,
-                    minHeight: 200,
+                    minHeight: '70vh',
                 }}
             >
                 {sortedData.map((item, index) => {
@@ -268,12 +268,6 @@ export default function OccupationCloud({
                     const fontSize = getFontSize(item.value)
                     const color = resolvedCategoryColors[item.category || "Other"] || "#666"
                     const displayColor = isGreyedOut ? "#D1D5DB" : color
-                    const bgColor = isHighlighted 
-                        ? lightenColor(color, 0.85)
-                        : isGreyedOut 
-                            ? "rgba(0,0,0,0.03)"
-                            : lightenColor(color, 0.9)
-
                     return (
                         <motion.div
                             key={index}
@@ -287,11 +281,9 @@ export default function OccupationCloud({
                                 fontWeight: item.value >= 5 ? 600 : item.value >= 3 ? 500 : 400,
                                 color: displayColor,
                                 padding: getPadding(item.value),
-                                borderRadius: 8,
-                                backgroundColor: bgColor,
-                                border: isHighlighted 
-                                    ? `2px solid ${color}` 
-                                    : "2px solid transparent",
+                                borderRadius: 999,
+                                backgroundColor: "transparent",
+                                border: `${isHighlighted ? 2 : 1}px solid ${displayColor}`,
                                 cursor: "pointer",
                                 transition: "all 0.2s ease",
                                 boxShadow: isHighlighted 

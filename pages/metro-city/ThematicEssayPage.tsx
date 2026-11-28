@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import ThemeSidebar from '../../components/metro-city/ThemeSidebar';
 import PageShell from '../../components/ui/PageShell';
+import ContextualEntityText from '../../components/ContextualEntityText';
 import { useAppLanguage } from '../../hooks/useAppLanguage';
 import { getThemeRoute, THEMATIC_TOPICS } from '../../data/metro-city/thematicTopics';
 import { ThematicCategoryContent } from './ThematicCategoryPage';
@@ -12,10 +13,28 @@ import {
   LIFE_IMPACT_HEADER_WORDS,
   LIFE_IMPACT_PILL_BASE_CLASS,
   LIFE_IMPACT_PILL_SIZE_CLASSES,
+  KeyInterviewQuotes,
   ThematicWordCloudContent,
 } from './ThematicWordCloudPage';
 import SocialGroupsBubbles from '../../components/metro-city/SocialGroupsBubbles';
-import TransportComparisonEssay from './TransportComparisonEssay';
+import SocialGroupsColorBubbles from '../../components/metro-city/SocialGroupsColorBubbles';
+import TransportWordNetwork from '../../components/metro-city/TransportWordNetwork';
+import TransportComparisonEssay, { CITY_HEADER_WORDS, CityComparisonGallery, getCityHeaderWordLayoutId, TransportWordCloud } from './TransportComparisonEssay';
+import PageTwelveIssues, { PAGE_TWELVE_CATEGORIES, type CategoryKey } from './PageTwelveIssues';
+
+// Saved version with an interviewee profile circle around each hub; set to true to restore it.
+const SHOW_SOCIAL_GROUPS_PROFILE_BUBBLES = false;
+const SocialGroupsHeader = SHOW_SOCIAL_GROUPS_PROFILE_BUBBLES ? SocialGroupsBubbles : SocialGroupsColorBubbles;
+
+const cityHeaderImages = [
+  { name: 'Tokyo', image: '/images/cities/Tokyo.png', position: 'left-[12%] top-[20%]' },
+  { name: 'Guangzhou', image: '/images/cities/Guangzhou.png', position: 'left-[8%] top-[66%]' },
+  { name: 'London', image: '/images/cities/London.png', position: 'left-[32%] top-[14%]' },
+  { name: 'Beijing', image: '/images/cities/Beijing.png', position: 'left-[30%] top-[72%]' },
+  { name: 'Shanghai', image: '/images/cities/Shanghai.png', position: 'right-[30%] top-[14%]' },
+  { name: 'Hangzhou', image: '/images/cities/Hangzhou.png', position: 'right-[8%] top-[66%]' },
+  { name: 'Shenzhen', image: '/images/cities/Shenzhen.png', position: 'right-[12%] top-[20%]' },
+] as const;
 
 const essays = [
   {
@@ -117,18 +136,29 @@ export default function ThematicEssayPage() {
     : -1;
   const selectedTopic = topicIndex >= 0 ? THEMATIC_TOPICS[topicIndex] : undefined;
   const isLifeImpactWordCloud = selectedTopic?.contentType === 'word-cloud-life';
+  const isCityWordCloud = selectedTopic?.contentType === 'word-cloud-city';
+  const hasHeaderCloud = isLifeImpactWordCloud || isCityWordCloud;
   const cloudTransitionRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLSectionElement>(null);
+  const previousScrollTopRef = useRef(0);
   const [cloudTransitioned, setCloudTransitioned] = useState(false);
+  const [cloudScrollDirection, setCloudScrollDirection] = useState<'up' | 'down' | null>(null);
+  const [pageTwelveCategory, setPageTwelveCategory] = useState<CategoryKey>('service');
   const reduceMotion = useReducedMotion();
   const handleSelectTheme = (index: number) => navigate(getThemeRoute(index));
 
   const checkCloudTransition = () => {
-    if (!isLifeImpactWordCloud) return;
+    if (!hasHeaderCloud) return;
 
     const scrollContainer = scrollContainerRef.current;
     const cloudTarget = cloudTransitionRef.current;
     if (!scrollContainer || !cloudTarget) return;
+
+    const currentScrollTop = scrollContainer.scrollTop;
+    if (Math.abs(currentScrollTop - previousScrollTopRef.current) > 2) {
+      setCloudScrollDirection(currentScrollTop < previousScrollTopRef.current ? 'up' : 'down');
+      previousScrollTopRef.current = currentScrollTop;
+    }
 
     const targetTop = cloudTarget.getBoundingClientRect().top
       - scrollContainer.getBoundingClientRect().top
@@ -140,6 +170,8 @@ export default function ThematicEssayPage() {
 
   useEffect(() => {
     setCloudTransitioned(false);
+    setCloudScrollDirection(null);
+    previousScrollTopRef.current = 0;
     checkCloudTransition();
   }, [topicIndex]);
 
@@ -177,8 +209,10 @@ export default function ThematicEssayPage() {
   const nextTopicIndex = essayTopicIndices[essayPosition + 1];
   const isTransportComparison = topic.contentType === 'comparison-transport';
   const isSocialGroups = topic.contentType === 'comparison-groups';
-  const isFullWidthEssay = isTransportComparison || isLifeImpactWordCloud || isSocialGroups;
-  const shouldMoveCloudWords = isLifeImpactWordCloud && cloudTransitioned;
+  const isCityComparison = topic.contentType === 'comparison-cities';
+  const isPageTwelve = topicIndex === 11;
+  const isFullWidthEssay = isTransportComparison || hasHeaderCloud || isSocialGroups || isCityComparison || isCityWordCloud || isPageTwelve;
+  const shouldMoveCloudWords = hasHeaderCloud && cloudTransitioned;
 
   return (
     <PageShell theme={{ chapterColor: 'var(--color-city)' }} className="relative h-dvh w-full overflow-hidden">
@@ -189,32 +223,119 @@ export default function ThematicEssayPage() {
           onScroll={checkCloudTransition}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto lg:order-none"
         >
-          <main className={`mx-auto min-h-full w-full max-w-[1440px] px-5 pb-16 sm:px-8 lg:px-14 ${isTransportComparison || isLifeImpactWordCloud ? 'pt-14 lg:pt-12' : 'pt-24 lg:pt-32'}`}>
+          <main className={`mx-auto min-h-full w-full max-w-[1440px] px-5 pb-16 sm:px-8 lg:px-14 ${isCityComparison ? 'pt-8 lg:pt-8' : isTransportComparison || hasHeaderCloud || isPageTwelve ? 'pt-14 lg:pt-12' : 'pt-24 lg:pt-32'}`}>
             <div className={`grid gap-12 ${isFullWidthEssay ? 'lg:grid-cols-1 lg:gap-0' : 'lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-20'}`}>
               <LayoutGroup id="essay-9-keyword-cloud">
                 <article className="min-w-0">
                 {!isTransportComparison && (
-                  <header className={`${isSocialGroups ? 'relative min-h-[calc(100dvh-3rem)]' : 'pb-9 sm:pb-12'} ${isLifeImpactWordCloud ? 'grid min-h-[calc(100dvh-3.5rem)] content-center gap-8 lg:min-h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14' : ''}`}>
-                    {isSocialGroups ? (
-                      <SocialGroupsBubbles language={language}>
+                  <header className={`${isCityComparison ? 'relative h-[100svh] min-h-[620px] overflow-visible' : isSocialGroups ? 'relative -mx-5 h-[80vh] min-h-[520px] overflow-hidden sm:-mx-8 lg:-mx-14' : 'pb-9 sm:pb-12'} ${hasHeaderCloud ? 'grid min-h-[calc(100dvh-3.5rem)] content-center gap-8 lg:min-h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14' : ''}`}>
+                    {isPageTwelve ? (
+                      <div className="grid min-h-[calc(100dvh-3.5rem)] content-center gap-10 lg:min-h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(24rem,0.85fr)] lg:items-center lg:gap-14">
+                        <div>
+                          <h1 className="type-page-heading max-w-[18ch]">
+                            {topic[language]}
+                          </h1>
+                          <p className="mt-5 max-w-3xl text-base leading-7 text-[var(--color-text-muted)] sm:text-lg sm:leading-8">
+                            {topic.introduction[language]}
+                          </p>
+                        </div>
+                        <div className="relative mx-auto flex min-h-[26rem] w-full max-w-[42rem] flex-wrap content-center items-center justify-center gap-4 px-2 py-6 sm:block lg:max-w-[50rem] lg:translate-x-8">
+                          {PAGE_TWELVE_CATEGORIES.map((category) => {
+                            const isActive = pageTwelveCategory === category.key;
+                            const placement = {
+                              service: 'sm:absolute sm:left-[2%] sm:top-[52%]',
+                              software: 'sm:absolute sm:left-[14%] sm:top-[24%]',
+                              hardware: 'sm:absolute sm:left-[38%] sm:bottom-[8%]',
+                              infrastructure: 'sm:absolute sm:right-[7%] sm:top-[12%]',
+                              price: 'sm:absolute sm:right-[18%] sm:bottom-[2%]',
+                              advertisement: 'sm:absolute sm:left-[48%] sm:top-[48%]',
+                            }[category.key];
+                            return (
+                              <button
+                                key={category.key}
+                                type="button"
+                                onClick={() => setPageTwelveCategory(category.key)}
+                                aria-pressed={isActive}
+                                className={`shrink-0 ${placement} ${LIFE_IMPACT_PILL_BASE_CLASS} ${LIFE_IMPACT_PILL_SIZE_CLASSES.regular} transition`}
+                                style={{
+                                  color: category.color,
+                                  borderColor: category.color,
+                                  backgroundColor: `color-mix(in srgb, ${category.color} ${isActive ? '18%' : '10%'}, var(--color-canvas))`,
+                                  opacity: isActive ? 1 : 0.9,
+                                }}
+                              >
+                                {category.label[language]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : isCityComparison ? (
+                      <div className="relative left-1/2 min-h-[100svh] w-screen -translate-x-1/2 overflow-visible">
+                        <TransportWordNetwork
+                          language={language}
+                          nodeLabels={{
+                            plane: language === 'zh' ? '北京' : 'BEIJING',
+                            car: language === 'zh' ? '上海' : 'SHANGHAI',
+                            bus: language === 'zh' ? '广州' : 'GUANGZHOU',
+                            metro: language === 'zh' ? '深圳' : 'SHENZHEN',
+                            ebike: language === 'zh' ? '东京' : 'TOKYO',
+                          }}
+                          nodeImages={{
+                            plane: '/images/cities/Beijing.png',
+                            car: '/images/cities/Shanghai.png',
+                            bus: '/images/cities/Guangzhou.png',
+                            metro: '/images/cities/Shenzhen.png',
+                            ebike: '/images/cities/Tokyo.png',
+                          }}
+                          layoutPreset="city-comparison"
+                          titleSafeZone={{ left: 0.1, right: 0.78, top: 0.31, bottom: 0.52 }}
+                        />
+                        <h1 className="pointer-events-none absolute left-[13%] top-[40%] z-20 w-[80%] -translate-y-1/2 whitespace-nowrap type-page-heading text-left text-[clamp(2rem,4vw,5rem)] text-[var(--color-ink)]">
+                          {language === 'en' ? (
+                            <>Shenzhen Metro VS<br />Metros in Other Cities</>
+                          ) : topic[language]}
+                        </h1>
+                      </div>
+                    ) : isSocialGroups ? (
+                      <SocialGroupsHeader language={language}>
                         <div>
                           <h1 className="type-page-heading">{topic[language]}</h1>
                           <p className="mt-5 text-sm leading-6 text-[var(--color-text-muted)]">
                             {topic.introduction[language]}
                           </p>
                         </div>
-                      </SocialGroupsBubbles>
+                      </SocialGroupsHeader>
                     ) : (
                       <div>
                         <h1 className="type-page-heading max-w-5xl">
                           {topic[language]}
                         </h1>
                         <p className="mt-5 max-w-3xl text-base leading-7 text-[var(--color-text-muted)] sm:text-lg sm:leading-8">
-                          {topic.introduction[language]}
+                          <ContextualEntityText text={topic.introduction[language]} language={language} currentEntityId={`topic:${topicIndex + 1}`} />
                         </p>
                       </div>
                     )}
-                                        {isLifeImpactWordCloud && (
+                    {isCityWordCloud && (
+                      <div aria-hidden="true" className="relative mx-auto flex min-h-[26rem] w-full max-w-[42rem] flex-wrap content-center items-center justify-center gap-x-2 gap-y-3 px-2 py-6 sm:gap-x-3 lg:min-h-[25rem]">
+                        {!shouldMoveCloudWords && CITY_HEADER_WORDS.map(({ id, label, size, background, color }, index) => (
+                          <motion.span
+                            key={id}
+                            layoutId={getCityHeaderWordLayoutId(id)}
+                            transition={{
+                              duration: reduceMotion ? 0 : 0.95,
+                              delay: reduceMotion ? 0 : index * 0.015,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className={`shrink-0 ${LIFE_IMPACT_PILL_BASE_CLASS} ${LIFE_IMPACT_PILL_SIZE_CLASSES[size]}`}
+                            style={{ backgroundColor: background, borderColor: color, color }}
+                          >
+                            {label[language]}
+                          </motion.span>
+                        ))}
+                      </div>
+                    )}
+                    {isLifeImpactWordCloud && (
                       <div aria-hidden="true" className="relative mx-auto flex min-h-[26rem] w-full max-w-[42rem] flex-wrap content-center items-center justify-center gap-x-2 gap-y-3 px-2 py-6 sm:gap-x-3 lg:min-h-[25rem]">
                         {!shouldMoveCloudWords && LIFE_IMPACT_HEADER_WORDS.map(({ word, size, background, color }, index) => (
                           <motion.span
@@ -236,7 +357,7 @@ export default function ThematicEssayPage() {
                   </header>
                 )}
 
-                {!isTransportComparison && isSocialGroups && (
+                {!isTransportComparison && !isPageTwelve && (
                   <section
                     id="essay-literature-review"
                     aria-labelledby="essay-literature-heading"
@@ -246,18 +367,22 @@ export default function ThematicEssayPage() {
                       {language === 'zh' ? '文献综述' : 'Literature review'}
                     </p>
                     <h2 id="essay-literature-heading" className="type-section-heading mt-3">
-                      {isSocialGroups
+                      {isCityComparison
+                        ? (language === 'zh' ? '深圳与其他城市地铁系统的比较' : 'Shenzhen compared with other metro systems')
+                        : isSocialGroups
                         ? (language === 'zh' ? '不同人群如何与地铁互动' : 'How different groups interact with the metro')
                         : (language === 'zh' ? '地铁如何进入个人生活' : 'How the metro enters individual lives')}
                     </h2>
                     <div className="mt-5 grid gap-x-12 gap-y-5 text-base leading-8 text-[var(--color-text-muted)] md:grid-cols-2">
-                      <p>{topic.introduction[language]}</p>
+                      <p><ContextualEntityText text={topic.introduction[language]} language={language} currentEntityId={`topic:${topicIndex + 1}`} /></p>
                       <p>{essayStructureCopy.discussionLead[language]}</p>
                     </div>
                   </section>
                 )}
 
-                {copy ? (
+                {topicIndex === 11 ? (
+                  <PageTwelveIssues language={language} activeCategory={pageTwelveCategory} onCategoryChange={setPageTwelveCategory} />
+                ) : copy ? (
                   <div className="grid gap-10 pt-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-14 sm:pt-14">
                     <aside className="self-start sm:sticky sm:top-8">
                       <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-city)]">
@@ -283,7 +408,7 @@ export default function ThematicEssayPage() {
                           })}
                         </ol>
                       </nav>
-                      <div className={`mt-8 pt-5 ${isLifeImpactWordCloud ? '' : 'border-t border-[var(--color-hairline)]'}`}>
+                      <div className={`mt-8 pt-5 ${hasHeaderCloud ? '' : 'border-t border-[var(--color-hairline)]'}`}>
                         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--color-text-faint)]">
                           {language === 'zh' ? '研究主题' : 'Research theme'}
                         </p>
@@ -296,7 +421,7 @@ export default function ThematicEssayPage() {
                         <section
                           key={title}
                           id={`chapter-${index + 1}`}
-                          className={isLifeImpactWordCloud
+                          className={hasHeaderCloud
                             ? 'scroll-mt-10 py-8 first:pt-0 sm:py-10'
                             : 'scroll-mt-10 border-t border-[var(--color-hairline)] py-8 first:border-0 first:pt-0 sm:py-10'}
                         >
@@ -305,7 +430,7 @@ export default function ThematicEssayPage() {
                           </p>
                           <h2 className="type-section-heading mt-3">{title}</h2>
                           <p className="mt-5 text-base leading-8 text-[var(--color-text-muted)] sm:text-lg sm:leading-9">
-                            {body}
+                            <ContextualEntityText text={body} language={language} currentEntityId={`topic:${topicIndex + 1}`} />
                           </p>
                         </section>
                       ))}
@@ -318,9 +443,23 @@ export default function ThematicEssayPage() {
                     introduction={topic.introduction[language]}
                   />
                 ) : topic.contentType.startsWith('comparison-') ? (
-                  <ThematicCategoryContent topicIndex={topicIndex} language={language} />
+                  <>
+                    {isCityComparison && <CityComparisonGallery language={language} />}
+                    {!isCityComparison && <ThematicCategoryContent topicIndex={topicIndex} language={language} />}
+                  </>
                 ) : (
                   <>
+                  {isLifeImpactWordCloud && <KeyInterviewQuotes topicIndex={topicIndex} language={language} />}
+                  {isCityWordCloud && (
+                  <div ref={cloudTransitionRef} id="city-impact-cloud-transition">
+                    <TransportWordCloud
+                      language={language}
+                      sharedHeaderWords
+                      hasReachedWordCloud={shouldMoveCloudWords}
+                    />
+                  </div>
+                  )}
+                  {!isCityWordCloud && (
                   <div
                     ref={cloudTransitionRef}
                     id={isLifeImpactWordCloud ? 'life-impact-cloud-transition' : undefined}
@@ -329,8 +468,10 @@ export default function ThematicEssayPage() {
                       topicIndex={topicIndex}
                       language={language}
                       hasReachedWordCloud={!isLifeImpactWordCloud || shouldMoveCloudWords}
+                      animateHeaderWords={cloudScrollDirection !== 'down'}
                     />
                   </div>
+                  )}
                   </>
                 )}
 
@@ -364,7 +505,7 @@ export default function ThematicEssayPage() {
                   <Link
                     to={`/thematic-essay?theme=${previousTopicIndex + 1}`}
                     aria-label={language === 'zh' ? '上一篇文章' : 'Previous essay'}
-                    className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${isLifeImpactWordCloud ? 'hover:text-[var(--color-city)]' : 'border border-[var(--color-hairline)] hover:border-[var(--color-city)] hover:text-[var(--color-city)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]`}
+                    className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${hasHeaderCloud ? 'hover:text-[var(--color-city)]' : 'border border-[var(--color-hairline)] hover:border-[var(--color-city)] hover:text-[var(--color-city)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]`}
                   >
                     ←
                   </Link>
@@ -373,7 +514,7 @@ export default function ThematicEssayPage() {
                   <Link
                     to={`/thematic-essay?theme=${nextTopicIndex + 1}`}
                     aria-label={language === 'zh' ? '下一篇文章' : 'Next essay'}
-                    className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${isLifeImpactWordCloud ? 'hover:text-[var(--color-city)]' : 'border border-[var(--color-hairline)] hover:border-[var(--color-city)] hover:text-[var(--color-city)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]`}
+                    className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${hasHeaderCloud ? 'hover:text-[var(--color-city)]' : 'border border-[var(--color-hairline)] hover:border-[var(--color-city)] hover:text-[var(--color-city)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-city)]`}
                   >
                     →
                   </Link>

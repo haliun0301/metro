@@ -50,8 +50,8 @@ export const THEMATIC_TOPICS = [
     zh: '地铁与其他交通方式的比较',
     en: 'The metro vs. Other Modes of Transport',
     introduction: {
-      en: 'Compare the metro with buses and private cars through one interview account. Mode references are text mentions, not ridership or modal share.',
-      zh: '通过一位受访者的叙述比较地铁、公交车与私家车。图表统计的是文本提及次数，不代表客流或出行分担率。',
+      en: 'Review how research frames mobility, explore an interactive comparison of transport language, and consider what interview accounts can reveal.',
+      zh: '回顾交通研究的观察视角，通过交互图表比较不同出行方式的描述，并思考访谈叙述所呈现的经验。',
     },
   },
   {
@@ -88,7 +88,7 @@ export const THEMATIC_TOPICS = [
     format: 'essay',
     contentType: 'comparison-cities',
     zh: '深圳地铁与其他城市地铁的比较',
-    en: 'Shenzhen Metro in Comparison with Metro Systems in Other Cities',
+    en: 'Shenzhen Metro VS Metros in Other Cities',
     introduction: {
       en: 'A temporary comparison mockup using official 2024 figures for four city rail systems. Replace these benchmarks when the project dataset is ready.',
       zh: '使用四座城市官方 2024 年数据制作的临时比较示例。项目数据准备好后，可替换这些基准数据。',

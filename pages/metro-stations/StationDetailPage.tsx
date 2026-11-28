@@ -4,6 +4,7 @@ import BeforeAfterSlider from '../../components/metro-stations/BeforeAfterSlider
 import OverviewToSliderMorph from '../../components/metro-stations/OverviewToSliderMorph';
 import ShuibeiOverviewMap from '../../components/metro-stations/ShuibeiOverviewMap';
 import TextToDiagram from '../../components/metro-stations/TextToDiagram';
+import EntityBacklinks from '../../components/EntityBacklinks';
 import PageShell from '../../components/ui/PageShell';
 import FactChip from '../../components/ui/FactChip';
 import { stationDetailMedia } from '../../data/metro-stations/stationDetailMedia';
@@ -3124,6 +3125,8 @@ function StationDetailPage() {
                 );})}
               </div>
             )}
+
+            <EntityBacklinks entityId={`station:${detail.station.name}`} language={language} />
 
             </div>
           </StickySectionFrame>

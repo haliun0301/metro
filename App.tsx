@@ -7,6 +7,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import GlobalTopBar from './components/GlobalTopBar';
+import PrimaryCrossThemeNav from './components/PrimaryCrossThemeNav';
 import MetroMapPage from './pages/metro-stations/MetroMapPage';
 import ThematicMapPage from './pages/metro-city/ThematicMapPage';
 import MapThemePage from './pages/metro-city/MapThemePage';
@@ -23,6 +24,13 @@ function AppShell() {
   const location = useLocation();
   const isEmbeddedMapPanel = new URLSearchParams(location.search).get('embedded') === 'map-panel';
   const isFullStationDetailPage = location.pathname.startsWith('/stations/') && !isEmbeddedMapPanel;
+  const isResearchThemePage = location.pathname === '/map'
+    || location.pathname.startsWith('/stations/')
+    || location.pathname === '/people'
+    || location.pathname.startsWith('/people/')
+    || location.pathname === '/thematicmap'
+    || location.pathname.startsWith('/thematicmap/')
+    || location.pathname === '/thematic-essay';
 
   useEffect(() => {
     document.documentElement.classList.toggle('station-detail-full-page', isFullStationDetailPage);
@@ -74,6 +82,7 @@ function AppShell() {
         }
       `}</style>
       {!isEmbeddedMapPanel && <GlobalTopBar variant="v2" />}
+      {!isEmbeddedMapPanel && isResearchThemePage && <PrimaryCrossThemeNav />}
       <Suspense fallback={<div role="status" className="fixed inset-0 flex items-center justify-center bg-[var(--color-canvas)] text-[var(--color-ink)]">Loading...</div>}>
       <Routes>
         {/*

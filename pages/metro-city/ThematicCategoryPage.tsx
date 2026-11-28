@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 
+import SocialGroupsNetwork from '../../components/metro-city/SocialGroupsNetwork';
 import SocialNetworkExplorer from '../../components/metro-city/SocialNetworkExplorer';
+import ContextualEntityText from '../../components/ContextualEntityText';
 import type { Person } from '../../components/metro-people/PeopleCircles';
 import { PeopleData } from '../../data/metro-people/people';
 import {
@@ -25,6 +27,8 @@ const CATEGORY_TOPICS = [
 ] as const;
 
 const people = PeopleData as Person[];
+// Set to true to show the interactive explorer above the network again.
+const SHOW_SOCIAL_NETWORK_EXPLORER = false;
 const peopleById = new Map(people.map((person) => [person.id, person]));
 const sourceInterviewSize = people.length;
 const mutedBarColor = '#9BADA9';
@@ -36,6 +40,7 @@ const copy = {
   metro: { en: 'Subway', zh: '地铁' },
   bus: { en: 'Bus', zh: '公交车' },
   privateCar: { en: 'Private car', zh: '私家车' },
+  voices: { en: 'In their own words', zh: '受访者自述' },
   interviewEvidence: { en: 'One interview perspective', zh: '一位受访者的观点' },
   excerptSource: { en: 'Interview excerpt', zh: '访谈摘录' },
   transportSampleNote: {
@@ -284,7 +289,7 @@ export function ThematicCategoryContent({
                     <div className="mt-5 space-y-4">
                       {transportParagraphs.length > 0 ? transportParagraphs.map((excerpt, index) => (
                         <blockquote key={`${excerpt.personId}-${index}`} className="border-l-2 border-[var(--color-city)]/55 pl-4 text-sm leading-7 text-[var(--color-text-muted)]">
-                          “{excerpt.text}”
+                          “<ContextualEntityText text={excerpt.text} language={language} currentEntityId={`person:${excerpt.personId}`} />”
                         </blockquote>
                       )) : (
                         <p className="text-sm leading-6 text-[var(--color-text-muted)]">{copy.transportSampleNote[language]}</p>
@@ -301,20 +306,14 @@ export function ThematicCategoryContent({
             )}
 
             {categoryTopic.kind === 'groups' && (
-              <section aria-labelledby="profile-composition-heading" className="pt-8 sm:pt-10">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <h2 id="profile-composition-heading" className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
-                      {copy.sampleProfile[language]}
-                    </h2>
-                    <p className="mt-2 text-sm leading-6 text-[var(--color-text-muted)]">{copy.sampleProfileNote[language]}</p>
+              <section aria-label={copy.sampleProfile[language]} className="pt-8 sm:pt-10">
+                {SHOW_SOCIAL_NETWORK_EXPLORER && (
+                  <div className="mt-5">
+                    <SocialNetworkExplorer language={language} />
                   </div>
-                  <span className="text-xs font-semibold tabular-nums text-[var(--color-city)]">
-                    {sourceInterviewSize} {copy.peopleCount[language]}
-                  </span>
-                </div>
-                <div className="mt-5">
-                  <SocialNetworkExplorer language={language} />
+                )}
+                <div className="-mx-5 aspect-[1500/720] sm:-mx-8 lg:-mx-14">
+                  <SocialGroupsNetwork language={language} />
                 </div>
               </section>
             )}

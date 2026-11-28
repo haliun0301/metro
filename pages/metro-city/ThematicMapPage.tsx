@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CircleMarker, MapContainer, Popup, Tooltip } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -90,7 +90,7 @@ const uiCopy = {
 
 // Keep the impact map on its established orange theme. Size carries the
 // mention scale; a light outline and hover lift separate overlapping places.
-export const CITY_MAP_MARKER_COLOR = 'var(--primitive-orange)';
+export const CITY_MAP_MARKER_COLOR = '#DD6685';
 
 const legendItems = [
   { label: '1–3', radius: 6 },
@@ -137,13 +137,15 @@ export function ImpactPlacesLayer({ language }: { language: 'en' | 'zh' }) {
             radius={place.radius}
             pathOptions={{
               className: 'metro-city-circle-marker',
-              stroke: false,
+              color: CITY_MAP_MARKER_COLOR,
+              weight: 1.5,
+              stroke: true,
               fillColor: CITY_MAP_MARKER_COLOR,
-              fillOpacity: 0.78,
+              fillOpacity: 0.24,
             }}
             eventHandlers={{
-              mouseover: (event) => event.target.setStyle({ fillOpacity: 1 }),
-              mouseout: (event) => event.target.setStyle({ fillOpacity: 0.78 }),
+              mouseover: (event) => event.target.setStyle({ fillOpacity: 0.38 }),
+              mouseout: (event) => event.target.setStyle({ fillOpacity: 0.24 }),
             }}
           >
             <Tooltip sticky direction="top" opacity={1} className="metro-city-tooltip">
@@ -201,6 +203,12 @@ export default function ThematicMapPage() {
   const themeParam = Number(searchParams.get('theme'));
   const selectedThemeIndex = Number.isInteger(themeParam) && themeParam >= 1 && themeParam <= THEMATIC_TOPICS.length ? themeParam - 1 : null;
   const handleSelectTheme = (index: number) => navigate(getThemeRoute(index));
+
+  useEffect(() => {
+    if (selectedThemeIndex === null) {
+      navigate(getThemeRoute(0), { replace: true });
+    }
+  }, [navigate, selectedThemeIndex]);
 
   return (
     <PageShell theme={{ chapterColor: 'var(--color-city)' }} className="relative h-dvh w-full overflow-hidden">

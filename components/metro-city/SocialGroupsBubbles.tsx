@@ -228,7 +228,7 @@ export default function SocialGroupsBubbles({ language, children }: { language: 
             fontSize: `${(node.kind === 'main' ? 20 : node.kind === 'label' ? 11 : 11) * fontScale}px`,
             opacity: dimmed ? 0.22 : 1,
           };
-          const base = 'absolute grid place-items-center rounded-full transition-[opacity,transform,border-color] duration-300';
+          const base = 'absolute grid aspect-square place-items-center rounded-[50%] transition-[opacity,transform,border-color] duration-300';
 
           if (node.kind === 'person' && node.person) {
             const person = node.person;

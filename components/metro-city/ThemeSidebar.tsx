@@ -31,7 +31,7 @@ export default function ThemeSidebar({ language, selectedIndex, onSelect, layout
     ? 'relative order-last shrink-0 lg:order-none lg:inset-auto lg:ml-6'
     : 'absolute inset-x-0 bottom-0 lg:absolute lg:inset-y-0 lg:left-6 lg:right-auto';
   const surfaceClasses = variant === 'map'
-    ? 'metro-map-glass-surface metro-map-glass-rail'
+    ? 'metro-map-glass-rail'
     : 'rounded-t-[var(--radius-md)] border-t border-white/45 bg-[var(--color-canvas)]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),var(--shadow-panel)] backdrop-blur-[32px] backdrop-saturate-150';
   const navigationBorderClasses = variant === 'map'
     ? ''
@@ -100,23 +100,10 @@ export default function ThemeSidebar({ language, selectedIndex, onSelect, layout
                 className="group relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-center text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-city)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-canvas)] lg:hover:z-20"
               >
                 <span
-                  className={`relative grid h-10 w-10 place-items-center rounded-[var(--radius-pill)] px-2 font-semibold tabular-nums tracking-[0.08em] transition-colors duration-150 motion-reduce:transition-none ${index === selectedIndex ? 'text-white shadow-[var(--shadow-control)]' : 'text-[var(--color-text-muted)]'}`}
+                  className={`relative grid h-10 w-10 place-items-center rounded-[var(--radius-pill)] bg-[var(--color-canvas)] px-2 font-semibold tabular-nums tracking-[0.08em] transition-colors duration-150 motion-reduce:transition-none ${index === selectedIndex ? 'text-white shadow-[var(--shadow-control)]' : 'border border-[var(--color-text-faint)] text-[var(--color-text-muted)]'}`}
                   style={index === selectedIndex ? { backgroundColor: formatColors[topic.format] } : undefined}
                 >
-                  {index === selectedIndex ? (
-                    String(index + 1).padStart(2, '0')
-                  ) : (
-                    <>
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--color-text-faint)] transition-opacity lg:group-hover:opacity-0 lg:group-focus-visible:opacity-0 motion-reduce:transition-none" />
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 grid place-items-center rounded-full bg-[var(--color-canvas)] opacity-0 shadow-[var(--shadow-control)] transition-opacity lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100 motion-reduce:transition-none"
-                        style={{ color: formatColors[topic.format] }}
-                      >
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                    </>
-                  )}
+                  {String(index + 1).padStart(2, '0')}
                 </span>
                 <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-20 ml-2.5 w-max max-w-[min(22rem,calc(100vw-5rem))] -translate-y-1/2 whitespace-normal rounded-[var(--radius-sm)] border border-[var(--color-hairline)] bg-[var(--color-canvas)]/95 px-3 py-2 text-left text-sm font-semibold leading-5 text-[var(--color-ink)] opacity-0 shadow-[var(--shadow-panel)] transition-opacity duration-150 motion-reduce:transition-none lg:block lg:max-w-[min(22rem,calc(100vw-5rem))] lg:group-hover:pointer-events-auto lg:group-hover:opacity-100 lg:group-focus-visible:pointer-events-auto lg:group-focus-visible:opacity-100">
                   {topic[language]}
